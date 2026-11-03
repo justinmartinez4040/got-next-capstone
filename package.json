@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check-connection": "node --env-file=.env scripts/check-connection.js",
+    "check-weather": "node --env-file=.env scripts/check-weather.js",
     "test:e2e": "playwright test"
   },
   "dependencies": {
