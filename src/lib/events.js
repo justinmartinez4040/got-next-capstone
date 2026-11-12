@@ -51,9 +51,7 @@ export async function updateEvent(id, changes) {
 // on delete cascade) removes all of its check-ins in the same statement.
 // Returns false if no event has this id (e.g. already deleted).
 export async function deleteEvent(id) {
-  const { data, error } = await supabase.from('events').delete().eq('id', id).select('id')
-  if (error) throw error
-  return data.length > 0
+  return writeEventById(supabase.from('events').delete(), id)
 }
 
 // Returns the event, or null if it doesn't exist (or the id can't be one).
