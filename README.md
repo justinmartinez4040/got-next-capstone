@@ -14,11 +14,15 @@ The same problem shows up anywhere a host wants people to come but nobody can te
 
 ## What it does (v1)
 
-- **Create an event** for anything: a club meetup, a campus event, a pickup run, whatever
-- **Invite and share** with a link, including people you don't personally know, for wider promotion
-- **Check in** so the live crowd count rises as people arrive, giving the next person a reason to come
-- **Browse and discover** events and see how busy they're getting before deciding to go
-- **Optional queue** that hosts can turn on for events that need turn-taking, like pickup game rotations or sign-up lines (carried over from the pickup basketball "who's next" problem)
+- **Create an event** for anything: a club meetup, a campus event, a pickup run. Give it a name, place, and start time, plus an optional end time.
+- **Public or private.** Public events show up in browse. Private events don't, and can only be reached by their link.
+- **Share it** with a link. Anyone can open it, no account needed, including people you don't know.
+- **Check in** with one tap when you arrive. One check-in per device per event, so a double tap doesn't count twice.
+- **Live crowd count.** The number on the event page and in the browse list updates by itself (Supabase Realtime, with a 3-second poll as a backup).
+- **Browse** open public events, busiest first, with filters for what's on now, what's coming up, and events with a queue.
+- **Close an event.** The host can end it any time, or it ends on its own when the end time passes. Ended events show "Ended", take no more check-ins, and drop out of browse.
+- **Optional queue.** Off by default. When the host turns it on, each check-in also lands in a timestamped, first-come list on the event page. Handy for pickup game rotations or sign-up lines (carried over from the pickup basketball "who's next" problem).
+- **Edit or delete** an event. Editing keeps the count and check-ins; deleting removes them too.
 
 ## Out of scope for v1
 
@@ -35,16 +39,21 @@ Good ideas, deliberately cut so the MVP stays buildable on the class timeline.
 - [x] Concept brief (`docs/01-concept-brief.md`)
 - [x] PRD (`docs/02-prd.md`)
 - [x] Technical architecture doc and stack decision (`docs/decisions/001-stack.md`: Supabase)
-- [x] Database: Supabase migration for the `events` and `check_ins` tables, plus test seed data (`supabase/`)
+- [x] Database: Supabase migrations for the `events` and `check_ins` tables, plus test seed data (`supabase/`)
 - [x] Create an event, with a shareable link
 - [x] Event details page and a not-found page
 - [x] Browse list, sorted by crowd size
 - [x] Edit an event (the count and check-ins stay unchanged)
 - [x] Delete an event (its check-ins are deleted too)
 - [x] Playwright end-to-end tests for create, read, update, delete, and browse
+- [x] Check-in (one per device per event) + live crowd meter (`supabase/migrations/002_…`)
+- [x] Close an event, plus auto-close at an optional end time
+- [x] Public / private setting
+- [x] Optional queue toggle
+- [x] Playwright tests for check-in, live count, close, privacy, and queue, written from the PRD before building
+- [x] New visual design (works on phone and laptop)
 - [ ] Test the biggest unknown: will people actually check in instead of just showing up (or not) unannounced?
-- [ ] Check-in + live crowd meter
-- [ ] Optional queue toggle
+- [ ] Pick a website host and deploy
 
 ## Run it
 
@@ -88,7 +97,15 @@ cp .env.example .env
 
 The `.env` file is ignored by Git, so your keys won't be committed.
 
-### 5. Check the connection (optional but recommended)
+### 5. Set up the database (once)
+
+In the Supabase dashboard, open **SQL Editor** and run these files in order, pasting each whole file and clicking Run:
+
+1. `supabase/migrations/001_events_and_check_ins.sql`
+2. `supabase/migrations/002_checkin_close_privacy_queue.sql`
+3. `supabase/test-seed.sql` (optional: sample events; the tests also load this data on their own)
+
+### 6. Check the connection (optional but recommended)
 
 ```bash
 npm run check-connection
@@ -96,7 +113,7 @@ npm run check-connection
 
 If this fails, your Supabase URL or key in `.env` is wrong.
 
-### 6. Start the app
+### 7. Start the app
 
 ```bash
 npm run dev
@@ -118,7 +135,7 @@ Then run the tests:
 npm run test:e2e
 ```
 
-The tests use the same `.env` file and the Supabase test seed data (see `supabase/`).
+The tests use the same `.env` file and need both migrations to have run. Before each run they reset the seed events themselves (`tests/global-setup.js`, same data as `supabase/test-seed.sql`), so you don't have to re-seed by hand.
 
 ## Other commands
 
@@ -131,8 +148,8 @@ The tests use the same `.env` file and the Supabase test seed data (see `supabas
 
 ## Project layout
 
-- `src/`: the React app
-- `supabase/`: database migration and seed data
+- `src/`: the React app (`pages/`, shared `components/`, data and live-update code in `lib/`, one `styles.css`)
+- `supabase/`: database migrations and seed data
 - `tests/`: Playwright end-to-end tests
 - `scripts/`: connection and weather check scripts
 - `docs/`: concept brief, PRD, architecture, and decision records

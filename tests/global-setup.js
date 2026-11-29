@@ -17,6 +17,21 @@ export default async function globalSetup() {
   const db = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY)
   const ids = SEED_EVENTS.map((e) => e.id)
 
+  // Check the schema first, so nothing is deleted if migration 002 is missing.
+  const probes = [
+    db.from('events').select('closed_at, end_time, is_public, queue_enabled').limit(1),
+    db.from('check_ins').select('device_id, in_queue').limit(1),
+    db.from('events_with_counts').select('is_ended').limit(1),
+  ]
+  for (const { error } of await Promise.all(probes)) {
+    if (error) {
+      throw new Error(
+        `The database is missing migration 002 (${error.message}). ` +
+        'Run supabase/migrations/002_checkin_close_privacy_queue.sql in the Supabase SQL Editor, then try again.',
+      )
+    }
+  }
+
   const del = await db.from('events').delete().in('id', ids)
   if (del.error) throw new Error(`Seed reset failed (delete): ${del.error.message}`)
 
