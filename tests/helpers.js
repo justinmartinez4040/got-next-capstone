@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 
 // Direct database access for setup, cleanup, and checking rows.
@@ -63,4 +63,34 @@ export async function deleteEvents(ids) {
   if (ids.length === 0) return
   const { error } = await db.from('events').delete().in('id', ids)
   if (error) throw error
+}
+
+// ---- Helpers for the check-in, close, privacy, and queue tests ----
+
+// Inserts an event straight into the database (the same way any client with
+// the anon key could) and returns its id. Fields use the database column names.
+export async function insertEvent(fields = {}) {
+  const row = {
+    name: uniqueName('Db'),
+    place: 'Test Place',
+    starts_at: new Date().toISOString(),
+    ...fields,
+  }
+  const { data, error } = await db.from('events').insert(row).select('id').single()
+  if (error) throw error
+  return data.id
+}
+
+// One check-in from a made-up device. Returns the Supabase result so a test
+// can assert on the error when the database is expected to refuse it.
+export function insertCheckIn(eventId, deviceId = `test-device-${crypto.randomUUID()}`) {
+  return db.from('check_ins').insert({ event_id: eventId, device_id: deviceId })
+}
+
+// A second phone: a brand-new browser context has its own storage, so the app
+// sees it as a different device. Same timezone/locale/baseURL as the config.
+export async function newDevice(browser) {
+  const { baseURL, timezoneId, locale } = test.info().project.use
+  const context = await browser.newContext({ baseURL, timezoneId, locale })
+  return context.newPage()
 }
