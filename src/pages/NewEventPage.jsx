@@ -1,26 +1,34 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createEvent } from '../lib/events.js'
+import { fromLocalInputValue } from '../lib/format.js'
+import EventFields, { EMPTY_EVENT, validateEvent } from '../components/EventFields.jsx'
+import Highlight from '../components/Highlight.jsx'
 
 export default function NewEventPage() {
   const navigate = useNavigate()
-  const [name, setName] = useState('')
-  const [place, setPlace] = useState('')
-  const [startsAt, setStartsAt] = useState('')
+  const [values, setValues] = useState(EMPTY_EVENT)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!name.trim() || !place.trim() || !startsAt) {
-      setError('Name, place, and time are all required.')
+    const problem = validateEvent(values)
+    if (problem) {
+      setError(problem)
       return
     }
     setSaving(true)
     setError(null)
     try {
-      // datetime-local gives local time with no zone; convert to a real timestamp.
-      const id = await createEvent({ name, place, startsAt: new Date(startsAt).toISOString() })
+      const id = await createEvent({
+        name: values.name,
+        place: values.place,
+        startsAt: fromLocalInputValue(values.startsAt),
+        endTime: fromLocalInputValue(values.endTime),
+        isPublic: values.isPublic,
+        queueEnabled: values.queueEnabled,
+      })
       navigate(`/e/${id}`)
     } catch (err) {
       setError(`Could not create the event: ${err.message}`)
@@ -29,29 +37,18 @@ export default function NewEventPage() {
   }
 
   return (
-    <section>
-      <h1>New event</h1>
-      <form onSubmit={handleSubmit}>
-        <label>
-          Name
-          <input name="name" value={name} onChange={(e) => setName(e.target.value)} required />
-        </label>
-        <label>
-          Place
-          <input name="place" value={place} onChange={(e) => setPlace(e.target.value)} required />
-        </label>
-        <label>
-          Date & time
-          <input
-            name="starts_at"
-            type="datetime-local"
-            value={startsAt}
-            onChange={(e) => setStartsAt(e.target.value)}
-            required
-          />
-        </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" disabled={saving}>{saving ? 'Creating…' : 'Create event'}</button>
+    <section className="wrap page form-page">
+      <p className="eyebrow">New event</p>
+      <h1 className="display">Start something. People <Highlight>show up</Highlight>.</h1>
+      <p className="lead">Takes about twenty seconds. You'll get a link to send around.</p>
+      <form className="form" onSubmit={handleSubmit} noValidate>
+        <EventFields values={values} onChange={setValues} disabled={saving} />
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="form-actions">
+          <button type="submit" className="btn btn--primary btn--lg" disabled={saving}>
+            {saving ? 'Creating…' : 'Create event'}
+          </button>
+        </div>
       </form>
     </section>
   )
