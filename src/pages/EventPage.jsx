@@ -5,6 +5,7 @@ import { getDeviceId } from '../lib/device.js'
 import { formatClock, formatEventTime, isEnded } from '../lib/format.js'
 import { useLive } from '../lib/live.js'
 import Tags from '../components/Tags.jsx'
+import DiscRing from '../components/DiscRing.jsx'
 import { ErrorState, Loading } from '../components/States.jsx'
 import NotFound from './NotFound.jsx'
 
@@ -12,11 +13,11 @@ const ALREADY = "You're already checked in on this device. One per person keeps 
 
 function Queue({ entries, deviceId }) {
   return (
-    <section className="wrap queue" data-testid="queue-list" aria-labelledby="queue-title">
-      <p className="eyebrow">The queue / first come, first served</p>
-      <h2 className="section-title" id="queue-title">Who's next</h2>
+    <section className="queue" data-testid="queue-list" aria-labelledby="queue-title">
+      <p className="eyebrow eyebrow--light">The queue / first come, first served</p>
+      <h2 className="stage__title" id="queue-title">Who's next</h2>
       {entries.length === 0 ? (
-        <p className="state__text">Nobody in line yet. Check in to grab the first spot.</p>
+        <p className="stage__text">Nobody in line yet. Check in to grab the first spot.</p>
       ) : (
         <ol className="queue__list">
           {entries.map((entry, i) => {
@@ -54,6 +55,7 @@ export default function EventPage() {
   const [, setClockTick] = useState(0)
   const seq = useRef(0)
   const lastCount = useRef(null)
+  const discRef = useRef(null)
 
   // Reads the event (and the queue if it's on). Newer reads win: an older
   // response that arrives late is thrown away so the count never jumps back.
@@ -115,6 +117,16 @@ export default function EventPage() {
     lastCount.current = count
   }, [count])
 
+  // Restart the disc's pulse each time the count changes. Toggling a class
+  // (instead of re-keying the button) keeps keyboard focus on it.
+  useEffect(() => {
+    const disc = discRef.current
+    if (!pulseId || !disc) return
+    disc.classList.remove('is-pulsing')
+    void disc.offsetWidth
+    disc.classList.add('is-pulsing')
+  }, [pulseId])
+
   // Flip to "Ended" right when the end time passes, without waiting for a poll.
   const endTime = event?.end_time
   const serverEnded = event?.is_ended
@@ -173,98 +185,108 @@ export default function EventPage() {
     }
   }
 
-  let caption
-  if (ended) caption = people === 1 ? 'person showed up' : 'people showed up'
-  else caption = people === 1 ? 'person here right now' : 'people here right now'
+  const label = ended ? 'Showed up' : 'Here now'
 
   return (
-    <article className="page event">
-      <header className="wrap event__head">
-        <p className="eyebrow event__eyebrow">
-          {ended ? 'Final count' : (<><span className="live-dot" aria-hidden="true" />Live crowd</>)}
-          <Tags event={event} ended={ended} />
-        </p>
-        <h1 className="display event__name" data-testid="event-name">{event.name}</h1>
-        <p className="event__meta">
-          <span data-testid="event-place">{event.place}</span>
-          <span aria-hidden="true" className="event__sep">/</span>
-          <span data-testid="event-time">{formatEventTime(event.starts_at)}</span>
-          {event.end_time && (
-            <>
-              <span aria-hidden="true" className="event__sep">/</span>
-              <span data-testid="event-end-time">
-                {ended && !event.closed_at ? 'Ended ' : 'Ends '}{formatEventTime(event.end_time)}
+    <div className="stage-shell">
+      <article className={`stage${ended ? ' stage--ended' : ''}`}>
+        <div className="grain grain--soft" aria-hidden="true" />
+        <div className="wrap stage__wrap">
+          <header className="stage__head">
+            <p className="eyebrow eyebrow--light stage__eyebrow">
+              {ended ? 'Final count' : (<><span className="live-dot" aria-hidden="true" />Live crowd</>)}
+              <Tags event={event} ended={ended} />
+            </p>
+            <h1 className="outline-title stage__name" data-testid="event-name">{event.name}</h1>
+            <p className="stage__meta">
+              <span data-testid="event-place">{event.place}</span>
+              <span aria-hidden="true" className="stage__sep">/</span>
+              <span data-testid="event-time">{formatEventTime(event.starts_at)}</span>
+              {event.end_time && (
+                <>
+                  <span aria-hidden="true" className="stage__sep">/</span>
+                  <span data-testid="event-end-time">
+                    {ended && !event.closed_at ? 'Ended ' : 'Ends '}{formatEventTime(event.end_time)}
+                  </span>
+                </>
+              )}
+            </p>
+          </header>
+
+          <section className="stage__main" aria-label="Crowd count">
+            <div className="stage__count">
+              <span
+                key={`n-${pulseId}`}
+                className={`big-count${pulseId ? ' is-bumping' : ''}`}
+                data-testid="crowd-count"
+              >
+                {people}
               </span>
-            </>
-          )}
-        </p>
-      </header>
+              <p className="stage__label">{label}</p>
+              {!ended && people === 0 && <p className="stage__nudge">Nobody here yet. Be the first.</p>}
+            </div>
 
-      <section className={`stage${ended ? ' stage--ended' : ''}`} aria-label="Crowd count">
-        <div className="wrap stage__inner">
-          <div className="stage__count">
-            <span
-              key={`n-${pulseId}`}
-              className={`big-count${pulseId ? ' is-bumping' : ''}`}
-              data-testid="crowd-count"
-            >
-              {people}
-            </span>
-            <p className="stage__caption">{caption}</p>
-            {!ended && people === 0 && <p className="stage__nudge">Nobody here yet. Be the first.</p>}
-          </div>
-
-          <div className="stage__action">
-            {ended ? (
-              <div className="record record--ended" data-testid="ended-disc">
-                <span className="record__label">Ended</span>
+            <div className="stage__action">
+              <div className="disc-wrap disc-wrap--stage">
+                {pulseId > 0 && <span key={`r-${pulseId}`} className="disc__ripple" aria-hidden="true" />}
+                <DiscRing
+                  text={ended
+                    ? 'That is a wrap / final count / that is a wrap / final count / '
+                    : 'Tap when you arrive / one per phone / tap when you arrive / one per phone / '}
+                />
+                {ended ? (
+                  <div className="disc disc--ended" data-testid="ended-disc">
+                    <span className="disc__label">Ended</span>
+                  </div>
+                ) : (
+                  <button
+                    ref={discRef}
+                    type="button"
+                    className={`disc disc--checkin${checkedIn ? ' disc--in' : ''}`}
+                    data-testid="checkin-button"
+                    onClick={handleCheckIn}
+                    onAnimationEnd={(e) => e.currentTarget.classList.remove('is-pulsing')}
+                    disabled={busy || checkedIn === undefined}
+                    aria-describedby="checkin-hint"
+                  >
+                    <span className="disc__label">{checkedIn ? "You're in" : 'Check in'}</span>
+                  </button>
+                )}
               </div>
-            ) : (
-              <div className="record-wrap">
-                {pulseId > 0 && <span key={`r-${pulseId}`} className="record__ripple" aria-hidden="true" />}
-                <button
-                  type="button"
-                  className={`record${checkedIn ? ' record--in' : ''}`}
-                  data-testid="checkin-button"
-                  onClick={handleCheckIn}
-                  disabled={busy || checkedIn === undefined}
-                  aria-describedby="checkin-hint"
-                >
-                  <span className="record__label">{checkedIn ? "You're in" : 'Check in'}</span>
-                </button>
-              </div>
-            )}
-            <p className="stage__hint" id="checkin-hint">
-              {ended
-                ? (checkedIn ? 'You were here. Nice.' : "This one's wrapped. No new check-ins.")
-                : (checkedIn ? 'Counted. One check-in per device.' : "Tap it when you get there. That's it.")}
-            </p>
-            <p
-              className={`stage__message${message ? ` is-${message.tone}` : ''}`}
-              data-testid="checkin-message"
-              role="status"
-            >
-              {message?.text}
-            </p>
-          </div>
-        </div>
-      </section>
+              <p className="stage__hint" id="checkin-hint">
+                {ended
+                  ? (checkedIn ? 'You were here. Nice.' : "This one's wrapped. No new check-ins.")
+                  : (checkedIn ? 'Counted. One check-in per phone.' : "Tap it when you get there. That's it.")}
+              </p>
+              <p
+                className={`stage__message${message ? ` is-${message.tone}` : ''}`}
+                data-testid="checkin-message"
+                role="status"
+              >
+                {message?.text}
+              </p>
+            </div>
+          </section>
 
-      {event.queue_enabled && <Queue entries={queue} deviceId={deviceId} />}
+          {event.queue_enabled && <Queue entries={queue} deviceId={deviceId} />}
 
-      <section className="wrap share-block" aria-labelledby="share-title">
-        <p className="eyebrow">Spread the word</p>
-        <h2 className="section-title" id="share-title">Send this to people</h2>
-        <p className="state__text">Anyone with the link can see the count{event.is_public === false ? '. This event is private, so the link is the only way in.' : ', no account needed.'}</p>
-        <div className="share">
-          <input aria-label="Shareable link" data-testid="share-link" value={shareUrl} readOnly onFocus={(e) => e.target.select()} />
-          <button type="button" className="btn" onClick={copyLink}>{copied ? 'Copied' : 'Copy link'}</button>
+          <section className="stage__share" aria-labelledby="share-title">
+            <p className="eyebrow eyebrow--light">Spread the word</p>
+            <h2 className="stage__title" id="share-title">Send this to people</h2>
+            <p className="stage__text">
+              Anyone with the link can see the count{event.is_public === false ? '. This event is private, so the link is the only way in.' : ', no account needed.'}
+            </p>
+            <div className="share">
+              <input aria-label="Shareable link" data-testid="share-link" value={shareUrl} readOnly onFocus={(e) => e.target.select()} />
+              <button type="button" className="pill pill--cream" onClick={copyLink}>{copied ? 'Copied' : 'Copy link'}</button>
+            </div>
+            <p className="host-link">
+              <span className="eyebrow eyebrow--light">Hosting this?</span>
+              <Link to={`/e/${event.id}/edit`} className="pill pill--outline-light">Edit</Link>
+            </p>
+          </section>
         </div>
-        <p className="host-link">
-          <span className="eyebrow">Hosting this?</span>
-          <Link to={`/e/${event.id}/edit`} className="btn btn--ghost">Edit</Link>
-        </p>
-      </section>
-    </article>
+      </article>
+    </div>
   )
 }
