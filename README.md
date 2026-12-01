@@ -112,13 +112,15 @@ The tests use Playwright. The first time only, download its browsers:
 npx playwright install
 ```
 
+**Before every test run, load the test seed data.** Open your Supabase project, go to **SQL Editor**, paste in the contents of `supabase/test-seed.sql`, and run it. The delete tests remove the "Seed Delete Me" event, so you need to run the seed again each time. If you skip this, the first delete test fails with `Seed Delete Me missing: re-run supabase/test-seed.sql`, and the other delete tests are skipped.
+
 Then run the tests:
 
 ```bash
 npm run test:e2e
 ```
 
-The tests use the same `.env` file and the Supabase test seed data (see `supabase/`).
+The tests use the same `.env` file as the app.
 
 ## Other commands
 
