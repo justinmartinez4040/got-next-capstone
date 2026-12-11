@@ -5,6 +5,8 @@ process.loadEnvFile('.env')
 
 export default defineConfig({
   testDir: './tests',
+  // Resets the seed events before each run (same as supabase/test-seed.sql).
+  globalSetup: './tests/global-setup.js',
   // Tests share one real Supabase project, so run them one at a time.
   workers: 1,
   reporter: 'list',

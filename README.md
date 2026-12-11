@@ -25,7 +25,7 @@ The same problem shows up anywhere a host wants people to come but nobody can te
 - Photos and comments feed during an event
 - "Vibe" tags on check-in
 - Milestone alerts
-- Fake check-in prevention
+- Strong fake check-in prevention (v1 only blocks a second check-in from the same device)
 - Invite-source tracking
 
 Good ideas, deliberately cut so the MVP stays buildable on the class timeline.
@@ -41,9 +41,9 @@ Good ideas, deliberately cut so the MVP stays buildable on the class timeline.
 - [x] Browse list, sorted by crowd size
 - [x] Edit an event (the count and check-ins stay unchanged)
 - [x] Delete an event (its check-ins are deleted too)
+- [x] Check-in with a live crowd count (one check-in per device)
 - [x] Playwright end-to-end tests for create, read, update, delete, and browse
 - [ ] Test the biggest unknown: will people actually check in instead of just showing up (or not) unannounced?
-- [ ] Check-in + live crowd meter
 - [ ] Optional queue toggle
 
 ## Run it
@@ -54,6 +54,7 @@ These steps are for someone who has never seen this project. Follow them in orde
 
 - **Node.js 24** (built and tested on v24.13.1). Check yours with `node -v`. Version 20.6 or newer is needed for the helper scripts.
 - **Git**
+- **A free Supabase account** at supabase.com
 
 ### 2. Get the code
 
@@ -70,11 +71,15 @@ The folder is named `got-next-capstone` because that was the project's first nam
 npm install
 ```
 
-### 4. Add your secrets
+### 4. Set up the database
 
-The app needs a Supabase project to talk to. Ask the project owner (Justin Martinez) to send you the keys privately. **Never put real keys in the repo.**
+1. Make a free account at supabase.com and click **New project**. Wait until it finishes setting up.
+2. Open **SQL Editor** and click **New query**. Paste in the contents of each file in `supabase/migrations/`, in file-name order, and click **Run**.
+3. Go to **Project Settings → API**. Copy the **Project URL** and the **anon public** key.
 
-Copy the example file, then open `.env` and replace each `YOUR_KEY_HERE`:
+### 5. Add your secrets
+
+Copy the example file, then open `.env` and fill in the values from step 4:
 
 ```bash
 cp .env.example .env
@@ -82,13 +87,13 @@ cp .env.example .env
 
 | Variable | What it is | Needed for |
 | --- | --- | --- |
-| `VITE_SUPABASE_URL` | URL of the Supabase project | The app and the tests |
-| `VITE_SUPABASE_ANON_KEY` | The Supabase anon (public) key | The app and the tests |
-| `WEATHER_KEY` | A WeatherAPI key | Only `npm run check-weather`. The app doesn't use weather yet, so you can skip this. |
+| `VITE_SUPABASE_URL` | Project URL from step 4 | The app and the tests |
+| `VITE_SUPABASE_ANON_KEY` | The anon public key from step 4 | The app and the tests |
+| `WEATHER_KEY` | A WeatherAPI key | Only `npm run check-weather`. You can skip this. |
 
 The `.env` file is ignored by Git, so your keys won't be committed.
 
-### 5. Check the connection (optional but recommended)
+### 6. Check the connection (optional but recommended)
 
 ```bash
 npm run check-connection
@@ -96,13 +101,22 @@ npm run check-connection
 
 If this fails, your Supabase URL or key in `.env` is wrong.
 
-### 6. Start the app
+### 7. Start the app
 
 ```bash
 npm run dev
 ```
 
 Open the address it prints in the terminal. Vite usually uses **http://localhost:5173**.
+
+### 8. Try it
+
+No account or login is needed.
+
+1. For sample data, open the Supabase **SQL Editor**, paste in the contents of `supabase/test-seed.sql`, and run it. This adds events like Seed A, Seed B, and Seed C with crowd counts.
+2. In the app, click **Browse**. Open an event and tap the check-in circle. The count goes up by one. Tapping again on the same device doesn't add a second check-in.
+3. Open the same event in a second browser tab. Check in on one tab and the count on the other tab updates without a refresh.
+4. Click **New Event** to make your own, then copy its link to share it.
 
 ## Run the tests
 
@@ -134,7 +148,7 @@ The tests use the same `.env` file as the app.
 ## Project layout
 
 - `src/`: the React app
-- `supabase/`: database migration and seed data
+- `supabase/`: database migrations and seed data
 - `tests/`: Playwright end-to-end tests
 - `scripts/`: connection and weather check scripts
 - `docs/`: concept brief, PRD, architecture, and decision records
