@@ -44,7 +44,7 @@ Good ideas, deliberately cut so the MVP stays buildable on the class timeline.
 - [x] Check-in with a live crowd count (one check-in per device)
 - [x] Playwright end-to-end tests for create, read, update, delete, and browse
 - [ ] Test the biggest unknown: will people actually check in instead of just showing up (or not) unannounced?
-- [ ] Optional queue toggle
+- [x] Optional queue toggle
 
 ## Run it
 
@@ -128,7 +128,7 @@ The tests use Playwright. The first time only, download its browsers:
 npx playwright install
 ```
 
-**Before every test run, load the test seed data.** Open your Supabase project, go to **SQL Editor**, paste in the contents of `supabase/test-seed.sql`, and run it. The delete tests remove the "Seed Delete Me" event, so you need to run the seed again each time. If you skip this, the first delete test fails with `Seed Delete Me missing: re-run supabase/test-seed.sql`, and the other delete tests are skipped.
+**You don't need to load the seed data by hand.** At the start of every run, `tests/global-setup.js` resets the five seed events and their check-ins, using the same data as `supabase/test-seed.sql`. That's why the delete tests can run again even though they remove the "Seed Delete Me" event. Your database does need both migrations from step 4. If migration 002 is missing, the run stops before it changes any data and tells you which file to run.
 
 Then run the tests:
 
