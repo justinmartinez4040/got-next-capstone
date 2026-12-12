@@ -75,7 +75,9 @@ npm install
 
 1. Make a free account at supabase.com and click **New project**. Wait until it finishes setting up.
 2. Open **SQL Editor** and click **New query**. Paste in the contents of each file in `supabase/migrations/`, in file-name order, and click **Run**.
-3. Go to **Project Settings → API**. Copy the **Project URL** and the **anon public** key.
+3. 3. Copy two values for the next step:
+   - **Project URL**: open **Integrations → Data API** and copy the API URL, then delete `/rest/v1/` from the end. It should look like `https://abcdefghij.supabase.co`.
+   - **API key**: open **Project Settings → API Keys** and copy the **publishable** key (starts with `sb_publishable_`). If you see an **anon public** key instead, use that.
 
 ### 5. Add your secrets
 
