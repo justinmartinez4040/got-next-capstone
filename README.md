@@ -74,7 +74,10 @@ npm install
 ### 4. Set up the database
 
 1. Make a free account at supabase.com and click **New project**. Wait until it finishes setting up.
-2. Open **SQL Editor** and click **New query**. Paste in the contents of each file in `supabase/migrations/`, in file-name order, and click **Run**.
+2. Open **SQL Editor** and click **New query**. Run each file in `supabase/migrations/` in this order, pasting in its contents and clicking **Run** each time:
+   1. `001_events_and_check_ins.sql`
+   2. `002_checkin_close_privacy_queue.sql`
+   3. `003_anon_table_grants.sql`: gives the app's public key access to the tables. Without it, a new project answers every request with "permission denied for table events". It is safe to run more than once.
 3. 3. Copy two values for the next step:
    - **Project URL**: open **Integrations → Data API** and copy the API URL, then delete `/rest/v1/` from the end. It should look like `https://abcdefghij.supabase.co`.
    - **API key**: open **Project Settings → API Keys** and copy the **publishable** key (starts with `sb_publishable_`). If you see an **anon public** key instead, use that.
@@ -128,7 +131,7 @@ The tests use Playwright. The first time only, download its browsers:
 npx playwright install
 ```
 
-**You don't need to load the seed data by hand.** At the start of every run, `tests/global-setup.js` resets the five seed events and their check-ins, using the same data as `supabase/test-seed.sql`. That's why the delete tests can run again even though they remove the "Seed Delete Me" event. Your database does need both migrations from step 4. If migration 002 is missing, the run stops before it changes any data and tells you which file to run.
+**You don't need to load the seed data by hand.** At the start of every run, `tests/global-setup.js` resets the five seed events and their check-ins, using the same data as `supabase/test-seed.sql`. That's why the delete tests can run again even though they remove the "Seed Delete Me" event. Your database does need all three migrations from step 4. If migration 002 or 003 is missing, the run stops before it changes any data and tells you which file to run.
 
 Then run the tests:
 
