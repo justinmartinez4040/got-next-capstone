@@ -1,6 +1,6 @@
 # CrowdCall Backlog
 
-Status checked against the code on `main` at `c97c626` (2026-12-11).
+Status checked against the code on `main` at `92f5cfb` (2026-12-11).
 
 **How priority was assigned:** the PRD does not use Must/Should/Could labels. Here, **Must** means the story is in the PRD's "MVP feature set" (§4). **Could** means the PRD calls it a "stretch goal" (US-6). No story in the PRD supports a **Should** label, so none is used.
 
@@ -92,3 +92,7 @@ Migration 001 is headed "(MVP, no login)." Its RLS policies let anyone with the 
 ### 13. Live count uses Realtime plus a 3-second poll — `f97c01c` (2026-11-29)
 The architecture doc said push through Realtime. The build adds polling as a fallback.
 **Reason (`src/lib/live.js`):** "a 3-second poll covers the case where Realtime is off or blocked."
+
+### 14. Migration 003: table grants for the anon key — `92f5cfb` (2026-12-11)
+Migrations 001 and 002 only set row rules (RLS). They never granted the anon key permission on the `events` and `check_ins` tables. On a fresh Supabase project with default settings, the app's actions failed. Migration 003 adds those grants.
+**Reason:** I found it on Dec 11 by following the README on a brand-new Supabase project. `npm run test:e2e` failed with "permission denied for table events". After adding 003, all 48 tests passed on that fresh project. (reason added Dec 11)
